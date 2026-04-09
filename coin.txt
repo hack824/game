@@ -1,0 +1,154 @@
+coin deep sea:
+Background: image & Order in Layer=-10
+
+Coin: Circlecollider2d and dublicate it
+
+Player:Rigidbody2d & boxcollider2d & tag player
+
+GamerManager: create empty
+
+ScoreWorld: (+) sign then 3D object, Text- Text Mesh Pro
+Min and max in anchor: all 0.5
+
+coin.cs:
+using UnityEngine;
+
+public class Coin : MonoBehaviour
+{
+    private bool collected = false;
+    private Transform player;
+
+    void Start()
+    {
+        player = GameObject.FindGameObjectWithTag("Player").transform;
+    }
+
+    void OnTriggerEnter2D(Collider2D other)
+    {
+        if (other.CompareTag("Player") && !collected)
+        {
+            collected = true;
+
+            GameManager.instance.AddScore();
+
+            Destroy(gameObject);
+        }
+    }
+
+    void Update()
+    {
+        // If player passes coin then immediate Game Over
+        if (!collected && player.position.x > transform.position.x + 1f)
+        {
+            collected = true;
+
+            GameManager.instance.GameOver();
+
+            Destroy(gameObject);
+        }
+    }
+}
+
+
+GameManager:
+using UnityEngine;
+using TMPro;
+using UnityEngine.SceneManagement;
+
+public class GameManager : MonoBehaviour
+{
+    public static GameManager instance;
+
+    public TMP_Text scoreText;
+
+    private int totalCoins;
+    private int collectedCoins = 0;
+
+    private bool showGameOver = false;
+    private bool showWin = false;
+
+    void Awake()
+    {
+        instance = this;
+        Time.timeScale = 1;
+
+        // Count all coins at start
+        totalCoins = FindObjectsOfType<Coin>().Length;
+
+        Debug.Log("Total Coins: " + totalCoins);
+    }
+
+    public void AddScore()
+    {
+        collectedCoins++;
+
+        scoreText.text = "Treasure: " + collectedCoins;
+
+        // WIN condition
+        if (collectedCoins >= totalCoins)
+        {
+            showWin = true;
+            Time.timeScale = 0;
+        }
+    }
+
+    public void GameOver()
+    {
+        if (showGameOver || showWin) return;
+
+        showGameOver = true;
+        Time.timeScale = 0;
+
+        Debug.Log("GAME OVER");
+    }
+
+    void OnGUI()
+    {
+        if (showGameOver)
+            DrawWindow("Game Over ");
+
+        if (showWin)
+            DrawWindow("YOU WIN ");
+    }
+
+    void DrawWindow(string title)
+    {
+        Rect rect = new Rect(Screen.width / 2 - 150, Screen.height / 2 - 75, 300, 150);
+
+        GUI.Box(rect, title);
+
+        if (GUI.Button(new Rect(rect.x + 30, rect.y + 80, 100, 30), "Restart"))
+        {
+            Time.timeScale = 1;
+            SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+        }
+
+        if (GUI.Button(new Rect(rect.x + 160, rect.y + 80, 100, 30), "Exit"))
+        {
+            Application.Quit();
+        }
+    }
+}
+
+
+
+PlayerMovement.cs:
+using UnityEngine;
+
+public class PlayerMovement : MonoBehaviour
+{
+    public float forwardSpeed = 5f;
+    public float verticalSpeed = 5f;
+
+    void Update()
+    {
+        // Move forward automatically
+        transform.Translate(Vector2.right * forwardSpeed * Time.deltaTime);
+
+        // Move up/down
+        float y = Input.GetAxis("Vertical");
+        transform.Translate(Vector2.up * y * verticalSpeed * Time.deltaTime);
+    }
+}
+
+

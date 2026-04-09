@@ -1,0 +1,111 @@
+Player:2D Object → Sprite → Square
+Rigidbody2D: Gravity Scale = 0, Freeze Rotation Z = ON & BoxCollider2D
+
+ZOMBIE: Sprite → Square
+zombiescript: speed=2, catch distance 0.5 
+
+PlayerMovement.cs:
+using UnityEngine;
+
+public class PlayerMovement : MonoBehaviour
+{
+    public float speed = 5f;
+
+    void Update()
+    {
+        float moveX = Input.GetAxisRaw("Horizontal");
+        float moveY = Input.GetAxisRaw("Vertical");
+
+        Vector3 movement = new Vector3(moveX, moveY, 0f);
+        transform.position += movement * speed * Time.deltaTime;
+    }
+}
+
+ZombieFellow.cs:
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
+
+public class ZombieFollow : MonoBehaviour
+{
+    public Transform player;
+    public float speed = 2f;
+
+    public float catchDistance = 1.5f;
+    private bool isGameOver = false;
+
+    void Update()
+    {
+        if (player == null || isGameOver) return;
+
+        transform.position = Vector3.MoveTowards(
+            transform.position,
+            player.position,
+            speed * Time.deltaTime
+        );
+
+        float distance = Vector3.Distance(transform.position, player.position);
+
+        if (distance < catchDistance)
+        {
+            GameOver();
+        }
+    }
+
+    void GameOver()
+    {
+        isGameOver = true;
+        Time.timeScale = 0f;
+    }
+
+    void OnGUI()
+    {
+        if (isGameOver)
+        {
+            GUI.Box(new Rect(200, 150, 200, 150), "GAME OVER");
+
+            if (GUI.Button(new Rect(220, 200, 160, 30), "Restart"))
+            {
+                Time.timeScale = 1f;
+                SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+            }
+
+            if (GUI.Button(new Rect(220, 240, 160, 30), "Exit"))
+            {
+                QuitGame();
+            }
+        }
+    }
+
+    void QuitGame()
+    {
+        Debug.Log("EXIT GAME");
+
+#if UNITY_EDITOR
+            EditorApplication.isPlaying = false; // stops play mode
+#else
+        Application.Quit(); // works in build
+#endif
+    }
+}
+
+
+(attach in zombie only)GameOverTrigger.cs:
+using UnityEngine;
+
+public class GameOverTrigger : MonoBehaviour
+{
+    void OnTriggerEnter2D(Collider2D collision)
+    {
+        Debug.Log("Touched: " + collision.name);
+
+        if (collision.gameObject.name == "Player")
+        {
+            Debug.Log("GAME OVER");
+            Time.timeScale = 0f;
+        }
+    }
+}

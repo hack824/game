@@ -1,0 +1,185 @@
+Player: 2D Object → Square
+BoxCollider2D, Rigidbody2D, Gravity Scale = 0, Tag=Player
+
+GROUND: 2D Object → Square, BoxCollider2D, Tag=Ground
+
+Coconut: 2D Object → Circle
+Rigidbody2D: Gravity Scale = 0.7
+CircleCollider2D: Is Trigger, Drag Coconut → Project (Assets)
+
+SPAWNER: Create Empty
+
+Player.cs:
+using UnityEngine;
+
+public class PlayerMovement : MonoBehaviour
+{
+    public float speed = 8f;
+    public float leftBoundary = -7f;   // Set this in Inspector
+    public float rightBoundary = 7f;    // Set this in Inspector
+
+    void Update()
+    {
+        // Get horizontal input
+        float move = Input.GetAxis("Horizontal");
+
+        // Calculate new position
+        float newX = transform.position.x + (move * speed * Time.deltaTime);
+
+        // Clamp to boundaries
+        newX = Mathf.Clamp(newX, leftBoundary, rightBoundary);
+
+        // Apply new position
+        transform.position = new Vector2(newX, transform.position.y);
+    }
+}
+
+
+
+CoconutNew.cs:
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+public class CoconutNew : MonoBehaviour
+{
+    public float fallSpeed = 5f;
+    public static bool isGameOver = false;
+
+    void Start()
+    {
+        // Make sure it has the correct tag
+        if (gameObject.tag != "Coconut")
+        {
+            gameObject.tag = "Coconut";
+        }
+
+        Debug.Log("Coconut created - falling speed: " + fallSpeed);
+    }
+
+    void Update()
+    {
+        if (isGameOver) return;
+
+        // Move the coconut downward
+        transform.Translate(Vector2.down * fallSpeed * Time.deltaTime);
+
+        // Delete if off screen (bottom)
+        if (transform.position.y < -6f)
+        {
+            Debug.Log("Coconut went off screen and was destroyed");
+            Destroy(gameObject);
+        }
+    }
+
+    void OnTriggerEnter2D(Collider2D other)
+    {
+        if (isGameOver) return;
+
+        if (other.CompareTag("Player"))
+        {
+            Debug.Log("GAME OVER: Player hit by coconut!");
+            TriggerLoss();
+        }
+        else if (other.CompareTag("Ground"))
+        {
+            Debug.Log("Coconut hit ground and was destroyed");
+            Destroy(gameObject);
+        }
+    }
+
+    public void TriggerLoss()
+    {
+        if (isGameOver) return;
+
+        isGameOver = true;
+        Time.timeScale = 0f;
+
+        Debug.Log("GAME OVER - Showing restart dialog");
+
+#if UNITY_EDITOR
+        if (UnityEditor.EditorUtility.DisplayDialog("Game Over", "You got hit by a coconut!", "Restart", "Exit"))
+        {
+            RestartGame();
+        }
+        else
+        {
+            UnityEditor.EditorApplication.isPlaying = false;
+        }
+#else
+        RestartGame();
+#endif
+    }
+
+    void RestartGame()
+    {
+        isGameOver = false;
+        Time.timeScale = 1f;
+        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+    }
+}
+
+
+
+SpawnerNew.cs:
+using UnityEngine;
+
+public class SpawnerNew : MonoBehaviour
+{
+    public GameObject coconutPrefab;
+    public float spawnRate = 0.5f;
+    public float xRange = 8f;
+
+    private float timer = 0f;
+
+    void Awake()
+    {
+        // Reset game state when scene loads
+        CoconutNew.isGameOver = false;
+        Time.timeScale = 1f;
+
+        // Make sure timer starts at 0
+        timer = 0f;
+
+        Debug.Log("Spawner initialized - Game started!");
+    }
+
+    void Update()
+    {
+        // Don't spawn if game is over
+        if (CoconutNew.isGameOver)
+        {
+            return;
+        }
+
+        // Add time to timer
+        timer += Time.deltaTime;
+
+        // Spawn coconut when timer reaches spawn rate
+        if (timer >= spawnRate)
+        {
+            Spawn();
+            timer = 0f; // Reset timer
+        }
+    }
+
+    void Spawn()
+    {
+        // Make sure prefab is assigned
+        if (coconutPrefab == null)
+        {
+            Debug.LogError("Coconut Prefab is not assigned in the Inspector!");
+            return;
+        }
+
+        // Generate random X position within range
+        float randomX = Random.Range(-xRange, xRange);
+        Vector2 spawnPos = new Vector2(randomX, transform.position.y);
+
+        // Spawn the coconut
+        GameObject go = Instantiate(coconutPrefab, spawnPos, Quaternion.identity);
+        go.tag = "Coconut";
+
+        Debug.Log("Coconut spawned at: " + spawnPos);
+    }
+}
+attach the coconut prefab from asset to coconut prefab in spawner script
